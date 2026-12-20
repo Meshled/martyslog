@@ -14,8 +14,8 @@ approves merges. Nothing lands without owner review.
 | 1.4 | Fixture 11: second-language reference implementation | TODO | Only after 1.5; language-neutrality claim gated on this |
 | 1.5 | Append-only event store + hash-chain writer | DONE | martyslog/store.py + canonicalization.py; fixture-conformant (29 tests) |
 | 1.6 | Offline verifier CLI | DONE | python -m martyslog; stable reason codes; prints "what it cannot establish"; ed25519 checkpoint verification |
-| 1.7 | CI: fixtures + verifier in GitHub Actions | TODO | Extend .github/workflows/tests.yml; add pynacl |
-| 1.8 | Phase-1 acceptance test | TODO | Separate verifier + exported bundle + trust material -> validates and states limits |
+| 1.7 | CI: fixtures + verifier in GitHub Actions | DONE | tests.yml: pytest job + fixture-conformance job (Node, independent impl) |
+| 1.8 | Phase-1 acceptance test | DONE | tests/test_acceptance.py: separate verifier process + exported bundle + trust material; tamper rejected; export refuses invalid logs |
 
 ## Acceptance criteria for Phase 1 (from owner-approved plan)
 

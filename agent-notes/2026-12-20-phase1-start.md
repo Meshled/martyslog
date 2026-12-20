@@ -42,11 +42,31 @@
   deps; raw-hex keys rejected as bad_key_material.
 - Added missing expected/02-chain-0*.hash.txt files (generator gap).
 
+## Update — tasks 1.7/1.8 landed (same day)
+
+- CI now has two jobs: pytest (Python conformance) and fixture-conformance
+  (Node crypto, scripts/check-fixtures.mjs). The two implementations are
+  independent: a JCS bug in one cannot silently pass both.
+- Evidence bundle export (martyslog/export.py): events.jsonl +
+  checkpoint.json with alg/key_id/signature/public_key_pem; refuses to
+  export an invalid log; ephemeral NON-PRODUCTION keys clearly marked.
+- Acceptance test (tests/test_acceptance.py) runs the verifier as a SEPARATE
+  PROCESS against a bundle dir: valid bundle -> rc 0 + "what it cannot
+  establish"; tampered bundle -> rc 1. This is the owner-approved Phase-1
+  acceptance criterion, enforced by test.
+- Suite: 32 tests passing.
+
+## Phase 1 status
+
+Tasks 1.1-1.3, 1.5-1.8 DONE. Remaining: 1.4 (second-language reference,
+separately maintained; gates any language-neutrality claim). Phase 1 is
+otherwise complete pending owner review of the final commits.
+
 ## Open items / next
 
-- Task 1.7: CI extension (run fixture conformance + verifier in Actions).
-- Task 1.8: Phase-1 acceptance test (separate verifier + bundle).
+- Owner review + push of the 1.7/1.8 commit.
 - Task 1.4: second-language reference (gates language-neutrality claim).
+- Then owner decision on Phase 2 (connectors/probes) per roadmap.
 - Context-management strategy: persistent state lives in tasks/ and
   agent-notes/; summarize here at each milestone before context limits.
 
