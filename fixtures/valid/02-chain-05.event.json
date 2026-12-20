@@ -1,0 +1,18 @@
+{
+  "schema": "martyslog/event/0.1",
+  "event_id": "7c8065bb-2cf7-41f5-99c9-9060d8acf796",
+  "sequence": 5,
+  "timestamp": "2026-12-20T10:00:05.000.000Z",
+  "actor": "auditor-1",
+  "event_type": "agent.revoked",
+  "subject": {
+    "type": "agent",
+    "id": "agent-001"
+  },
+  "details": {
+    "previous_status": "unverified",
+    "status": "revoked"
+  },
+  "previous_hash": "2d1a76f57c7cb363d59028abb1e79bf5fabd1dbc0224621ad8330c5412b659c6",
+  "hash": "304f90dedb21191a2e1a6c7d2d6ffc3ea7356a357716640e85c41f1a58902b57"
+}

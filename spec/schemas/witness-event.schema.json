@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://martyslog.dev/schemas/witness-event-0.1.schema.json",
+  "title": "Martyslog Witness Event v0.1",
+  "description": "Frozen witness event record. See spec/canonicalization-v0.1.md. All schema-defined fields are always present; absent optional values are null (never omitted).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "event_id",
+    "sequence",
+    "timestamp",
+    "actor",
+    "event_type",
+    "subject",
+    "details",
+    "previous_hash",
+    "hash"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "martyslog/event/0.1"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "UUIDv4, immutable once written"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Contiguous from 1; no gaps"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+      "description": "RFC 3339 UTC with exactly milliseconds. Recorded, not trusted."
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Agent id, user, or system component that caused the event"
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+      "description": "Dotted verb, e.g. agent.created, tool.called"
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "id": { "type": ["string", "null"], "maxLength": 200 }
+      }
+    },
+    "details": {
+      "type": ["object", "null"],
+      "description": "Event-type-specific typed evidence payload; validated against the registered schema for event_type. Null when the event carries no typed payload."
+    },
+    "previous_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase hex SHA-256 of the preceding event's hash. Genesis-only sentinel: 64 zeros, valid only on sequence 1."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256( ASCII(\"martyslog-event-v1|\") || UTF8(JCS(event_without_hash)) ). Excluded from its own input."
+    }
+  }
+}

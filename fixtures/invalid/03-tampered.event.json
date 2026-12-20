@@ -1,0 +1,15 @@
+{
+  "schema": "martyslog/event/0.1",
+  "event_id": "7f256059-f274-431e-93b4-5f4813ae3ac5",
+  "sequence": 2,
+  "timestamp": "2026-12-20T10:00:02.000.000Z",
+  "actor": "EVIL-actor",
+  "event_type": "tool.called",
+  "subject": {
+    "type": "tool",
+    "id": "x"
+  },
+  "details": null,
+  "previous_hash": "5d7c6cf2a5359b457d538028b065c518ba21e2966a4e7fb944f104cb86501ec5",
+  "hash": "6b6503ae0882f6c0966cc066ea8920e26948638f1b2af92dd9645b9e76cd0c51"
+}

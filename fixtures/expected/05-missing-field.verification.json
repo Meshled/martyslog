@@ -1,0 +1,5 @@
+{
+  "outcome": "invalid",
+  "reason": "schema_violation",
+  "detail": "missing required field: actor"
+}

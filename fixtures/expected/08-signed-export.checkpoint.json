@@ -1,0 +1,10 @@
+{
+  "sequence": 2,
+  "last_hash": "cd848dd8ddaf5faf32e6f3100d03d7cd0ffcb8777a60d711cfe6a69269e83616",
+  "created_at": "2026-12-20T10:00:02.000Z",
+  "alg": "ed25519",
+  "key_id": "test-key-NON-PRODUCTION",
+  "signature": "7c9680ea39f45f26d025982fc2688968a2a56ef7d3ea828ecb5adcc970eff3c21e0828464e798c7daa5874efbe1e7a34155c3fa8410815b4a10930a2d260a308",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAPYMFzzzou8SVAzJjpuA206FXD6GwKejQ8/mW4orihCA=\n-----END PUBLIC KEY-----\n",
+  "note": "NON-PRODUCTION TEST KEY. Signature proves checkpoint matches this key only; it does not prove events are true, complete, or authored by the claimed actor."
+}

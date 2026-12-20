@@ -1,0 +1,16 @@
+{
+  "verified": [
+    "01-genesis",
+    "02-chain",
+    "08-signed-export",
+    "09-unicode",
+    "10-numeric"
+  ],
+  "rejected": [
+    "03-tampered",
+    "04-sequence-gap",
+    "05-missing-field",
+    "06-unsupported-schema",
+    "07-unknown-field"
+  ]
+}

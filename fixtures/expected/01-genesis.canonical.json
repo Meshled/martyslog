@@ -1,0 +1,1 @@
+{"actor":"system","details":{"status":"unverified"},"event_id":"fb8305d3-c436-4035-8d69-2dbcab0f6d41","event_type":"agent.created","previous_hash":"0000000000000000000000000000000000000000000000000000000000000000","schema":"martyslog/event/0.1","sequence":1,"subject":{"id":"agent-001","type":"agent"},"timestamp":"2026-12-20T10:00:01.000.000Z"}

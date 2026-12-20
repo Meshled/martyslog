@@ -1,0 +1,17 @@
+{
+  "schema": "martyslog/event/0.1",
+  "event_id": "f58fe076-9180-410f-adb0-7b987f6cf580",
+  "sequence": 3,
+  "timestamp": "2026-12-20T10:00:03.000.000Z",
+  "actor": "agent-001",
+  "event_type": "tool.called",
+  "subject": {
+    "type": "tool",
+    "id": "ticket_lookup"
+  },
+  "details": {
+    "outcome": "success"
+  },
+  "previous_hash": "2b8a81e2ad43c5430af76b5115cc3c5724edf50f7efffda5ce3a46eb25e07276",
+  "hash": "c77b763aa23e2dbf43c4c528020dbf98d8424a0e95f79c2b0c9ab97c21c46da2"
+}

@@ -1,0 +1,34 @@
+# Phase 1 tasks — witness core
+
+Owner-approved plan: approve Phase 1 once; owner reviews every commit before
+push. Agents assist implementation; owner sets goals, makes decisions, and
+approves merges. Nothing lands without owner review.
+
+## Status board
+
+| # | Task | Status | Notes |
+|---|------|--------|-------|
+| 1.1 | Canonicalization spec v0.1 (frozen) | DONE | spec/canonicalization-v0.1.md, rev.2 consultant-reviewed, owner-approved 2026-12-20 |
+| 1.2 | Witness event JSON schema | DONE | spec/schemas/witness-event.schema.json |
+| 1.3 | Fixture generator + fixtures 1-10 | DONE | scripts/generate-fixtures.mjs; hashes independently re-verified |
+| 1.4 | Fixture 11: second-language reference implementation | TODO | Only after 1.5; language-neutrality claim gated on this |
+| 1.5 | Append-only event store + hash-chain writer | TODO | Python reference implementation; must consume fixtures |
+| 1.6 | Offline verifier CLI | TODO | Consumes fixtures; reason codes per spec 5a; reports "what it cannot establish" |
+| 1.7 | CI: fixtures + verifier in GitHub Actions | TODO | Extend .github/workflows/tests.yml |
+| 1.8 | Phase-1 acceptance test | TODO | Separate verifier + exported bundle + trust material -> validates and states limits |
+
+## Acceptance criteria for Phase 1 (from owner-approved plan)
+
+A separate verifier, given only an exported evidence bundle and its trust
+material, can validate the format, hash chain, and signatures, and clearly
+reports what it cannot establish. This makes the "witness, not judge"
+promise testable.
+
+## Rules in force
+
+- One task at a time per role; role-played sequentially in one session.
+- Owner is the human approval gate: no push without owner review.
+- Task logs and agent notes are committed (public, factual, no secrets,
+  no private documents).
+- Fixture 11 gates any language-neutrality claim.
+- Probes/connectors are Phase 2; do not start before owner approval.

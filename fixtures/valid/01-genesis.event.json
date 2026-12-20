@@ -1,0 +1,17 @@
+{
+  "schema": "martyslog/event/0.1",
+  "event_id": "fb8305d3-c436-4035-8d69-2dbcab0f6d41",
+  "sequence": 1,
+  "timestamp": "2026-12-20T10:00:01.000.000Z",
+  "actor": "system",
+  "event_type": "agent.created",
+  "subject": {
+    "type": "agent",
+    "id": "agent-001"
+  },
+  "details": {
+    "status": "unverified"
+  },
+  "previous_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "b8d75280359b413fbc0b3ff527c135fca90e7d7eede2111d0e4cdce699f69424"
+}

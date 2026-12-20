@@ -1,0 +1,21 @@
+{
+  "schema": "martyslog/event/0.1",
+  "event_id": "3851f7b1-0ff5-4fe9-816c-a59972c8bbe5",
+  "sequence": 1,
+  "timestamp": "2026-12-20T10:00:01.000.000Z",
+  "actor": "auditor-1",
+  "event_type": "evidence.recorded",
+  "subject": {
+    "type": "agent",
+    "id": "a"
+  },
+  "details": {
+    "combining": "école",
+    "emoji": "agent 🚀📝",
+    "nonBmp": "𐐀𐐨",
+    "cjk": "中文テスト",
+    "escape": "quote\" backslash\\ control\u0001"
+  },
+  "previous_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "c3d07647a5011e3769f1db5c2f8a76622b48610dbeec18cd361315f078f6e116"
+}

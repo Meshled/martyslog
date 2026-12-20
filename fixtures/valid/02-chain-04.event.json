@@ -1,0 +1,18 @@
+{
+  "schema": "martyslog/event/0.1",
+  "event_id": "94f3a1ca-1d9d-4299-b421-e78813b6d01b",
+  "sequence": 4,
+  "timestamp": "2026-12-20T10:00:04.000.000Z",
+  "actor": "user-318",
+  "event_type": "human.approval",
+  "subject": {
+    "type": "action",
+    "id": "fund-transfer"
+  },
+  "details": {
+    "decision": "approved",
+    "policy_version": "policy-12"
+  },
+  "previous_hash": "c77b763aa23e2dbf43c4c528020dbf98d8424a0e95f79c2b0c9ab97c21c46da2",
+  "hash": "2d1a76f57c7cb363d59028abb1e79bf5fabd1dbc0224621ad8330c5412b659c6"
+}

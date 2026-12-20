@@ -1,0 +1,22 @@
+{
+  "schema": "martyslog/event/0.1",
+  "event_id": "5a67ebfd-3aa8-4317-b23f-2038575668db",
+  "sequence": 1,
+  "timestamp": "2026-12-20T10:00:01.000.000Z",
+  "actor": "system",
+  "event_type": "metrics.recorded",
+  "subject": {
+    "type": "run",
+    "id": "run-1"
+  },
+  "details": {
+    "maxSafe": 9007199254740991,
+    "minSafe": -9007199254740991,
+    "negZero": 0,
+    "exp": 1e+21,
+    "frac": 0.30000000000000004,
+    "small": 5e-324
+  },
+  "previous_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "1782fa08e6aa1004ab3fbe716d2dc12a485a30d623add5b464649da352286bd7"
+}

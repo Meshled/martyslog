@@ -1,0 +1,5 @@
+{
+  "outcome": "invalid",
+  "reason": "sequence_gap",
+  "at_sequence": 7
+}
