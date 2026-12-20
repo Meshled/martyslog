@@ -26,11 +26,27 @@
 - Checkpoint signatures carry key_id + alg; trust model stated as a limit.
 - Fixture 11 (second-language reference) gates the language-neutrality claim.
 
+## Update — tasks 1.5/1.6 landed (same day)
+
+- Python reference implementation: martyslog/canonicalization.py (JCS +
+  ECMAScript number formatting), martyslog/store.py (append-only JSONL
+  store, strict v0.1 validation), martyslog/verify.py (offline CLI).
+- 29 tests pass. Python reproduces the Node-generated fixture hashes and
+  canonical bytes exactly — first cross-language agreement evidence
+  (fixture 11's independent second-language check still pending as a
+  separately maintained reference, not this repo's own code).
+- Verifier reason codes verified against every invalid fixture:
+  sequence_gap, schema_violation:missing_field:*, unsupported_schema,
+  unknown_field:*, hash_mismatch, broken_link, bad_signature.
+- Checkpoint signing: ed25519 via PyNaCl; PEM/SPKI parsed without extra
+  deps; raw-hex keys rejected as bad_key_material.
+- Added missing expected/02-chain-0*.hash.txt files (generator gap).
+
 ## Open items / next
 
-- Task 1.5: Python reference implementation (event store + chain writer)
-  consuming the fixtures.
-- Task 1.6: offline verifier CLI with stable reason codes.
+- Task 1.7: CI extension (run fixture conformance + verifier in Actions).
+- Task 1.8: Phase-1 acceptance test (separate verifier + bundle).
+- Task 1.4: second-language reference (gates language-neutrality claim).
 - Context-management strategy: persistent state lives in tasks/ and
   agent-notes/; summarize here at each milestone before context limits.
 
