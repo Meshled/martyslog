@@ -37,3 +37,20 @@ jobs:
 
       - name: Verify fixtures with independent implementation
         run: node scripts/check-fixtures.mjs
+
+  go-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Run Go reference against fixtures
+        working-directory: reference/go
+        run: |
+          go vet ./...
+          go run . -fixtures ../../fixtures

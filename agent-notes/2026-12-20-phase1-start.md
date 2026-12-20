@@ -56,11 +56,29 @@
   acceptance criterion, enforced by test.
 - Suite: 32 tests passing.
 
-## Phase 1 status
+## Update — task 1.4 landed (same day): Go reference
 
-Tasks 1.1-1.3, 1.5-1.8 DONE. Remaining: 1.4 (second-language reference,
-separately maintained; gates any language-neutrality claim). Phase 1 is
-otherwise complete pending owner review of the final commits.
+- reference/go/ : second-language reference (Go 1.23, zero external deps).
+  Passes all fixture checks: hashes, canonical bytes, strict fields, chain
+  rules, ed25519 checkpoint signature.
+- It earned its keep immediately: first run FAILED on 10-numeric — the Go
+  JCS number path had an exponent-scaling bug (fraction length not
+  subtracted). Fixed; now all pass. This is the concrete value of a second
+  implementation: it catches bugs the first language's own tests missed.
+- CI: third job (go-reference) runs go vet + the fixture check.
+- Provenance honesty (recorded in reference/go/README.md): same agent team,
+  different language/toolchain — catches implementation bugs but is NOT
+  third-party independence. The independence claim stays gated until an
+  external contributor runs the fixtures.
+- Owner decision recorded: Rust is under consideration for the future
+  hosted evidence-ingest service (commercial tier, outside the open-source
+  plan); the open-source reference stack stays Python + Go + Node.
+
+## Phase 1 status: COMPLETE
+
+Tasks 1.1-1.8 all DONE. Three implementations (Python, Node, Go) agree on
+the frozen v0.1 fixtures. Acceptance criterion enforced by test
+(tests/test_acceptance.py). Next: owner decision on Phase 2 scope.
 
 ## Open items / next
 
