@@ -1,0 +1,117 @@
+{
+  "$comment": "Martyslog v0.1 details schemas for connector event types (Phase 2A). Limits are embedded in descriptions per the limits-in-artifacts rule: they appear in the schema, verifier output, demo, and report — not only in the methodology document. event_type values are dotted verbs per spec/canonicalization-v0.1.md.",
+  "agent.registered": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["protocol", "client_info_hash", "claim_source", "baseline_status"],
+    "properties": {
+      "protocol": { "type": "string" },
+      "client_info_hash": { "type": "string", "description": "Keyed digest of the client's advertised info; correlation requires the local key." },
+      "claim_source": { "const": "client-advertised", "description": "Advertised name/version are CLAIMS, not authenticated identity." },
+      "baseline_status": { "const": "first-seen", "description": "First-seen/enrolled. NEVER 'verified-good'." }
+    }
+  },
+  "toolset.enrolled": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["fingerprint_alg", "fingerprint", "baseline_status", "note"],
+    "properties": {
+      "fingerprint_alg": { "const": "martyslog-fp-v1" },
+      "fingerprint": { "type": "string" },
+      "baseline_status": { "const": "first-seen", "description": "Enrolled baseline; NOT a verified-good state." },
+      "note": { "type": "string" }
+    }
+  },
+  "tool.called": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["correlation_id", "outcome", "tool_name", "arguments_hash", "hash_alg", "key_id", "payload_capture"],
+    "properties": {
+      "correlation_id": { "type": "string", "description": "Links request/response/timeout/error events for one proxied request." },
+      "outcome": { "enum": ["success", "error", "timeout"], "description": "Explicit status; never encoded via null." },
+      "tool_name": { "type": "string" },
+      "arguments_hash": { "type": "string", "description": "Keyed digest (HMAC-SHA-256) of JCS-canonicalized arguments. Plain hashes are guessable for low-entropy values." },
+      "hash_alg": { "const": "martyslog-hmac-sha256-v1" },
+      "key_id": { "type": "string" },
+      "duration_ms": { "type": ["integer", "null"], "description": "Null means 'not measured', per null-semantics rule." },
+      "payload_capture": { "type": "string", "description": "'hashes-only (default)' or the opt-in warning text." },
+      "payload_redacted": { "description": "Present only under opt-in capture; pattern-redacted, best effort, NOT exhaustive; may still contain credentials or personal data." },
+      "redaction_exhaustive": { "const": false, "description": "Redaction is best-effort pattern matching, never a completeness guarantee." },
+      "error": { "type": ["string", "null"] }
+    }
+  },
+  "tool.timeout": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["correlation_id", "outcome", "limitation"],
+    "properties": {
+      "correlation_id": { "type": "string" },
+      "outcome": { "const": "timeout" },
+      "limitation": { "type": "string", "description": "Timeout does not establish what the tool did or did not do; session may be incomplete." }
+    }
+  },
+  "tool.drift_detected": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["drift_kind", "observed_changes", "fingerprint_before", "fingerprint_after", "limitation"],
+    "properties": {
+      "drift_kind": { "enum": ["schema", "toolset", "version"], "description": "Observable interface-level change class." },
+      "observed_changes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "change_type", "before", "after"],
+          "properties": {
+            "path": { "type": "string" },
+            "change_type": { "enum": ["added", "removed", "changed"] },
+            "before": {},
+            "after": {}
+          }
+        },
+        "description": "Structured change records, not free text. 'Different' is never reported as 'unsafe'."
+      },
+      "fingerprint_before": { "type": "string" },
+      "fingerprint_after": { "type": "string" },
+      "limitation": { "type": "string", "description": "MANDATORY: observable interface difference only; does not establish intent, internal behavior, or that any harm occurred. Drift != rug pull proven." }
+    }
+  },
+  "tool.unobserved_type": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["method", "note"],
+    "properties": {
+      "method": { "type": "string" },
+      "error": { "type": ["string", "null"] },
+      "note": { "type": "string", "description": "Forwarded unaltered; session record is not a complete account of MCP activity." }
+    }
+  },
+  "session.ended": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["tool_call_count", "error_count", "scope_note"],
+    "properties": {
+      "tool_call_count": { "type": "integer" },
+      "error_count": { "type": "integer" },
+      "scope_note": { "type": "string", "description": "Records traffic through this proxy only; not a complete account of all MCP activity." }
+    }
+  },
+  "session.incomplete": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["reason", "lost_event_type"],
+    "properties": {
+      "reason": { "type": "string" },
+      "lost_event_type": { "type": "string", "description": "Fail-visible: a session that lost events is reported incomplete, never presented as clean." }
+    }
+  },
+  "session.interrupted": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["last_correlation_id", "reason"],
+    "properties": {
+      "last_correlation_id": { "type": ["string", "null"] },
+      "reason": { "type": "string" }
+    }
+  }
+}
