@@ -1,0 +1,24 @@
+services:
+  martyslog:
+    build: .
+    image: martyslog-demo:latest
+    container_name: martyslog-demo
+    environment:
+      MARTYSLOG_LOG_PATH: /data/events.jsonl
+    ports:
+      # Publish to the HOST loopback only, so the demo stays local.
+      # Inside the container uvicorn binds 0.0.0.0; the 127.0.0.1 publish
+      # is what keeps it unreachable from other machines.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Bind mount so the seeded bundle is available on the host for the
+      # independent CLI verification (outside the running services).
+      - ./data:/data
+    # Fresh, disposable seed on each start (no embedded secrets; the demo
+    # chain is unsigned, so there are no signing keys to bake in).
+    command: >
+      sh -c "rm -f /data/events.jsonl /data/events_tampered.jsonl &&
+      python scripts/seed_demo.py /data &&
+      uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    # No external networks attached: the default isolated bridge is used.
+    restart: "no"

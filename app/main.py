@@ -1,306 +1,150 @@
-import json
+"""Read-only witness API (Phase 2C, C2).
+
+Serves the hash-chained witness log to the dashboard and reviewers.
+
+READ-ONLY, defined explicitly (consultant rev.2): this API does NOT
+mutate the evidence store, does NOT trigger probes, and does NOT proxy
+actions. Report generation is read-only because it changes no stored
+records. Every endpoint is a GET. Appends happen only through
+connectors, never here.
+
+Exposure guards (consultant rev.2):
+- Bind to loopback (127.0.0.1) by default; the Compose/runner config
+  does this. If this API is reachable beyond the local machine, you MUST
+  add authentication and TLS in front of it. Read-only reduces risk; it
+  does NOT remove it, and read-only access still needs protection.
+- CORS is restrictive by default (same-origin only); widen it only via
+  MARTYSLOG_CORS_ORIGINS and only deliberately.
+- Response limits: /events is paginated with a hard page-size cap.
+- Event/report fields are returned as JSON; the dashboard renders them
+  as TEXT (never innerHTML) so hostile-looking strings cannot inject.
+
+Language: this API surfaces "recorded" and "observed" data. It makes no
+safety, compliance, or truth claims.
+"""
+
+from __future__ import annotations
+
 import os
-import sqlite3
-import uuid
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 
-DEFAULT_DB_PATH = Path("data/agents.db")
+from martyslog.report import NOT_OBSERVED, build_report, render_markdown
+from martyslog.store import WitnessLog
+from martyslog.verify import CANNOT_ESTABLISH, verify_log
 
+DEFAULT_LOG_PATH = Path("data/events.jsonl")
+MAX_PAGE_SIZE = 200
+DEFAULT_PAGE_SIZE = 50
 
-def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
-
-def connect_db(db_path: Path) -> sqlite3.Connection:
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(db_path)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    return connection
-
-
-def initialize_db(db_path: Path) -> None:
-    with connect_db(db_path) as connection:
-        connection.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS agents (
-                agent_id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                operator TEXT NOT NULL,
-                environment TEXT NOT NULL,
-                claimed_provider TEXT NOT NULL,
-                claimed_model TEXT NOT NULL,
-                status TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS evidence (
-                evidence_id TEXT PRIMARY KEY,
-                agent_id TEXT NOT NULL,
-                issuer TEXT NOT NULL,
-                claim TEXT NOT NULL,
-                reference TEXT,
-                recorded_at TEXT NOT NULL,
-                FOREIGN KEY (agent_id) REFERENCES agents(agent_id)
-            );
-
-            CREATE TABLE IF NOT EXISTS audit_events (
-                event_id TEXT PRIMARY KEY,
-                actor TEXT NOT NULL,
-                action TEXT NOT NULL,
-                record_type TEXT NOT NULL,
-                record_id TEXT NOT NULL,
-                details_json TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-            """
-        )
+LIMITS_TEXT = (
+    "This API surfaces recorded, observed witness data only. It does not "
+    "establish truth, safety, or compliance. Read-only reduces risk; it "
+    "does not remove it. If exposed beyond the local machine, add "
+    "authentication and TLS."
+)
 
 
-class AgentCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: str = Field(min_length=1, max_length=200)
-    operator: str = Field(min_length=1, max_length=200)
-    environment: str = Field(min_length=1, max_length=100)
-    claimed_provider: str = Field(min_length=1, max_length=200)
-    claimed_model: str = Field(min_length=1, max_length=200)
-
-
-class EvidenceCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    issuer: str = Field(min_length=1, max_length=200)
-    claim: str = Field(min_length=1, max_length=2000)
-    reference: str | None = Field(default=None, max_length=2000)
-
-
-def row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
-    return dict(row)
-
-
-def create_app(db_path: Path | None = None) -> FastAPI:
-    database_path = db_path or Path(
-        os.environ.get("MARTYSLOG_DB_PATH", str(DEFAULT_DB_PATH))
-    )
-    initialize_db(database_path)
+def create_app(log_path: str | Path | None = None,
+               max_page_size: int = MAX_PAGE_SIZE) -> FastAPI:
+    store_path = Path(log_path or os.environ.get(
+        "MARTYSLOG_LOG_PATH", str(DEFAULT_LOG_PATH)))
+    log = WitnessLog(store_path)
 
     app = FastAPI(
-        title="Martyslog",
-        description=(
-            "Local-first catalog for AI-agent records and evidence claims. "
-            "Claims are recorded, not independently verified."
-        ),
+        title="Martyslog witness API",
+        description=LIMITS_TEXT,
         version="0.1.0",
     )
 
-    def write_audit_event(
-        connection: sqlite3.Connection,
-        *,
-        actor: str,
-        action: str,
-        record_type: str,
-        record_id: str,
-        details: dict[str, Any],
-    ) -> None:
-        connection.execute(
-            """
-            INSERT INTO audit_events (
-                event_id, actor, action, record_type,
-                record_id, details_json, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                str(uuid.uuid4()),
-                actor,
-                action,
-                record_type,
-                record_id,
-                json.dumps(details, sort_keys=True),
-                utc_now(),
-            ),
-        )
+    # Restrictive CORS by default (same-origin only).
+    origins = [o.strip() for o in
+               os.environ.get("MARTYSLOG_CORS_ORIGINS", "").split(",") if o.strip()]
+    if origins:
+        app.add_middleware(CORSMiddleware, allow_origins=origins,
+                           allow_methods=["GET"], allow_headers=["*"])
+
+    def _events() -> list[dict]:
+        return log.read()
 
     @app.get("/health")
-    def health() -> dict[str, str]:
+    def health() -> dict:
         return {"status": "ok"}
 
-    @app.post("/api/agents", status_code=201)
-    def create_agent(payload: AgentCreate) -> dict[str, Any]:
-        agent_id = str(uuid.uuid4())
-        created_at = utc_now()
-        agent = {
-            "agent_id": agent_id,
-            **payload.model_dump(),
-            "status": "unverified",
-            "created_at": created_at,
-        }
+    @app.get("/events")
+    def list_events(limit: int = Query(DEFAULT_PAGE_SIZE, ge=1),
+                    offset: int = Query(0, ge=0),
+                    type: str | None = None,
+                    actor: str | None = None) -> dict:
+        limit = min(limit, max_page_size)  # response limit
+        events = _events()
+        if type:
+            events = [e for e in events if e["event_type"] == type]
+        if actor:
+            events = [e for e in events if e["actor"] == actor]
+        page = events[offset:offset + limit]
+        return {"total": len(events), "offset": offset, "limit": limit,
+                "events": page}
 
-        with connect_db(database_path) as connection:
-            connection.execute(
-                """
-                INSERT INTO agents (
-                    agent_id, name, operator, environment,
-                    claimed_provider, claimed_model, status, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    agent["agent_id"],
-                    agent["name"],
-                    agent["operator"],
-                    agent["environment"],
-                    agent["claimed_provider"],
-                    agent["claimed_model"],
-                    agent["status"],
-                    agent["created_at"],
-                ),
-            )
-            write_audit_event(
-                connection,
-                actor="local-user",
-                action="agent.created",
-                record_type="agent",
-                record_id=agent_id,
-                details={"status": "unverified"},
-            )
+    @app.get("/events/{sequence}")
+    def get_event(sequence: int) -> dict:
+        for e in _events():
+            if e["sequence"] == sequence:
+                return e
+        raise HTTPException(status_code=404, detail="event not found")
 
-        return agent
+    @app.get("/verify")
+    def verify() -> dict:
+        return verify_log(str(store_path))
 
-    @app.get("/api/agents")
-    def list_agents() -> list[dict[str, Any]]:
-        with connect_db(database_path) as connection:
-            rows = connection.execute(
-                "SELECT * FROM agents ORDER BY created_at DESC"
-            ).fetchall()
-        return [row_to_dict(row) for row in rows]
+    @app.get("/report")
+    def report(format: str = Query("md", pattern="^(md|json)$")):
+        rep = build_report(store_path)
+        if format == "json":
+            return rep
+        # Markdown report; failure state is prominent inside the text.
+        return PlainTextResponse(render_markdown(rep))
 
-    @app.get("/api/agents/{agent_id}")
-    def get_agent(agent_id: str) -> dict[str, Any]:
-        with connect_db(database_path) as connection:
-            row = connection.execute(
-                "SELECT * FROM agents WHERE agent_id = ?",
-                (agent_id,),
-            ).fetchone()
-            if row is None:
-                raise HTTPException(status_code=404, detail="Agent not found")
+    @app.get("/drift")
+    def drift() -> dict:
+        events = [e for e in _events()
+                  if e["event_type"] == "tool.drift_detected"]
+        return {"count": len(events), "events": events}
 
-            agent = row_to_dict(row)
-            evidence_rows = connection.execute(
-                """
-                SELECT evidence_id, issuer, claim, reference, recorded_at
-                FROM evidence
-                WHERE agent_id = ?
-                ORDER BY recorded_at DESC
-                """,
-                (agent_id,),
-            ).fetchall()
+    @app.get("/probes")
+    def probes() -> dict:
+        executed = [e for e in _events()
+                    if e["event_type"] == "probe.executed"]
+        failed = [e for e in _events()
+                  if e["event_type"] in ("probe.failed",
+                                         "probe.evidence_write_failed")]
+        return {"executed": executed, "failed": failed}
 
-        agent["evidence"] = [row_to_dict(item) for item in evidence_rows]
-        return agent
-
-    @app.post("/api/agents/{agent_id}/evidence", status_code=201)
-    def record_evidence(
-        agent_id: str,
-        payload: EvidenceCreate,
-    ) -> dict[str, Any]:
-        evidence_id = str(uuid.uuid4())
-        recorded_at = utc_now()
-
-        with connect_db(database_path) as connection:
-            agent = connection.execute(
-                "SELECT agent_id FROM agents WHERE agent_id = ?",
-                (agent_id,),
-            ).fetchone()
-            if agent is None:
-                raise HTTPException(status_code=404, detail="Agent not found")
-
-            connection.execute(
-                """
-                INSERT INTO evidence (
-                    evidence_id, agent_id, issuer,
-                    claim, reference, recorded_at
-                ) VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    evidence_id,
-                    agent_id,
-                    payload.issuer,
-                    payload.claim,
-                    payload.reference,
-                    recorded_at,
-                ),
-            )
-            write_audit_event(
-                connection,
-                actor="local-user",
-                action="agent.evidence_recorded",
-                record_type="agent",
-                record_id=agent_id,
-                details={
-                    "evidence_id": evidence_id,
-                    "verification_status": "not_verified",
-                },
-            )
-
+    @app.get("/sessions")
+    def sessions() -> dict:
+        events = _events()
         return {
-            "evidence_id": evidence_id,
-            "agent_id": agent_id,
-            **payload.model_dump(),
-            "recorded_at": recorded_at,
-            "verification_status": "not_verified",
+            "ended": [e for e in events if e["event_type"] == "session.ended"],
+            "incomplete": [e for e in events
+                           if e["event_type"] == "session.incomplete"],
+            "interrupted": [e for e in events
+                            if e["event_type"] == "session.interrupted"],
         }
 
-    @app.post("/api/agents/{agent_id}/revoke")
-    def revoke_agent(agent_id: str) -> dict[str, Any]:
-        with connect_db(database_path) as connection:
-            row = connection.execute(
-                "SELECT status FROM agents WHERE agent_id = ?",
-                (agent_id,),
-            ).fetchone()
+    @app.get("/limits")
+    def limits() -> dict:
+        return {"limits": LIMITS_TEXT, "not_observed": NOT_OBSERVED,
+                "cannot_establish": CANNOT_ESTABLISH}
 
-            if row is None:
-                raise HTTPException(status_code=404, detail="Agent not found")
-            if row["status"] == "revoked":
-                raise HTTPException(status_code=409, detail="Agent already revoked")
-
-            connection.execute(
-                "UPDATE agents SET status = 'revoked' WHERE agent_id = ?",
-                (agent_id,),
-            )
-            write_audit_event(
-                connection,
-                actor="local-user",
-                action="agent.revoked",
-                record_type="agent",
-                record_id=agent_id,
-                details={"previous_status": row["status"], "status": "revoked"},
-            )
-
-        return {"agent_id": agent_id, "status": "revoked"}
-
-    @app.get("/api/audit-events")
-    def list_audit_events() -> list[dict[str, Any]]:
-        with connect_db(database_path) as connection:
-            rows = connection.execute(
-                """
-                SELECT event_id, actor, action, record_type,
-                       record_id, details_json, created_at
-                FROM audit_events
-                ORDER BY created_at DESC
-                """
-            ).fetchall()
-
-        events = []
-        for row in rows:
-            event = row_to_dict(row)
-            event["details"] = json.loads(event.pop("details_json"))
-            events.append(event)
-        return events
+    # Dashboard (static, no build chain). Mounted last so API routes win.
+    dash = Path(__file__).parent / "dashboard"
+    if dash.is_dir():
+        app.mount("/", StaticFiles(directory=str(dash), html=True),
+                  name="dashboard")
 
     return app
 

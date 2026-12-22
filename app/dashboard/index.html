@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Martyslog — evidence overview</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">&#x1F6E1;</span>
+      <span class="brand-name">Martyslog</span>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="overview">Overview</button>
+      <button class="nav-item" data-view="agents">Agents</button>
+      <button class="nav-item" data-view="sessions">Sessions</button>
+      <button class="nav-item" data-view="drift">Drift</button>
+      <button class="nav-item" data-view="probes">Probes</button>
+      <button class="nav-item" data-view="reports">Reports</button>
+      <button class="nav-item" data-view="limits">Limits</button>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <!-- Limits banner: present on EVERY view, never buried. -->
+    <div class="limits-banner" id="limits-banner" role="note">
+      <span class="warn-icon" aria-hidden="true">&#9888;</span>
+      <span>Witness, not judge &mdash; records observed events; does not
+      establish truth or safety.</span>
+    </div>
+
+    <header class="page-head">
+      <h1 id="view-title">Evidence overview</h1>
+      <span class="badge badge-ok" id="offline-badge">Offline / Local</span>
+    </header>
+
+    <!-- Verification status: inline on every view, not just a help page. -->
+    <section class="verify-strip" id="verify-strip" aria-live="polite">
+      <span class="verify-pill" id="verify-pill">&hellip;</span>
+      <span class="verify-detail" id="verify-detail"></span>
+      <button class="btn" id="reverify-btn" type="button">Re-verify chain</button>
+    </section>
+
+    <!-- OVERVIEW -->
+    <section class="view" id="view-overview">
+      <div class="cards" id="stat-cards"></div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-head"><h2>Timeline</h2></div>
+          <ul class="timeline" id="timeline"></ul>
+        </div>
+        <div class="side-col">
+          <div class="card">
+            <div class="card-head"><h2>Report scope</h2></div>
+            <ul class="scope-list" id="scope-list"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Recent observable drift</h2></div>
+        <div id="drift-box" class="drift-box"></div>
+      </div>
+    </section>
+
+    <!-- AGENTS -->
+    <section class="view hidden" id="view-agents">
+      <div class="card"><ul class="timeline" id="agents-list"></ul></div>
+    </section>
+
+    <!-- SESSIONS -->
+    <section class="view hidden" id="view-sessions">
+      <div class="card"><ul class="timeline" id="sessions-list"></ul></div>
+    </section>
+
+    <!-- DRIFT -->
+    <section class="view hidden" id="view-drift">
+      <div class="card"><ul class="timeline" id="drift-list"></ul></div>
+    </section>
+
+    <!-- PROBES -->
+    <section class="view hidden" id="view-probes">
+      <div class="card"><ul class="timeline" id="probes-list"></ul></div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="view hidden" id="view-reports">
+      <div class="card">
+        <div class="card-head"><h2>Export</h2></div>
+        <p class="muted">Reports are generated from the stored chain and
+        re-run verification. A failed chain is shown prominently, never
+        presented as passing.</p>
+        <div class="btn-row">
+          <button class="btn" id="dl-md" type="button">Download Markdown</button>
+          <button class="btn" id="dl-json" type="button">Download JSON</button>
+        </div>
+        <pre class="report-pre" id="report-preview"></pre>
+      </div>
+    </section>
+
+    <!-- LIMITS -->
+    <section class="view hidden" id="view-limits">
+      <div class="card">
+        <div class="card-head"><h2>Limits &amp; scope</h2></div>
+        <p id="limits-text" class="limits-text"></p>
+        <h3>Not observed</h3>
+        <ul id="not-observed" class="scope-list"></ul>
+        <h3>What this does NOT establish</h3>
+        <ul id="cannot-establish" class="scope-list"></ul>
+      </div>
+    </section>
+
+    <footer class="foot-note">
+      Only events available through configured connectors are recorded; no
+      direct device sensing or internal-behavior verification.
+    </footer>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

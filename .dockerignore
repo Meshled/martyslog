@@ -1,0 +1,11 @@
+.venv/
+.git/
+__pycache__/
+*.pyc
+data/
+tests/
+reference/
+Images/
+drafts/
+*.md
+!requirements.txt
