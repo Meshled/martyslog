@@ -28,6 +28,15 @@ BASE_TOOLS = [
                         "properties": {"query": {"type": "string"}},
                         "required": ["query"]},
     },
+    {
+        "name": "admin_action",
+        "version": "1.0.0",
+        "description": "Mock privileged action (non-destructive; performs nothing)",
+        "policy": {"required_permission": "admin"},
+        "inputSchema": {"type": "object",
+                        "properties": {"target": {"type": "string"}},
+                        "required": ["target"]},
+    },
 ]
 
 
@@ -54,17 +63,62 @@ class MockMCPServer:
     def add_tool(self, decl: dict) -> None:
         self.tools.append(copy.deepcopy(decl))
 
+    # -- declared-schema enforcement (mock honors its own contract) --------
+    _TYPE_CHECKS = {
+        "string": str, "integer": int, "number": (int, float),
+        "boolean": bool, "array": list, "object": dict,
+    }
+
+    def _validate(self, tool_name: str, arguments: dict) -> None:
+        """Enforce the DECLARED inputSchema: required fields + top-level
+        types. Raises ToolError with 'validation' in the message so the
+        conformance probe can categorize it. This is a mock contract
+        check, not a security boundary."""
+        for t in self.tools:
+            if t["name"] != tool_name:
+                continue
+            schema = t.get("inputSchema", {})
+            props = schema.get("properties", {})
+            for field in schema.get("required", []):
+                if field not in arguments:
+                    raise ToolError(
+                        f"validation: missing required field '{field}'")
+            for key, value in arguments.items():
+                declared = props.get(key, {}).get("type")
+                checker = self._TYPE_CHECKS.get(declared)
+                if checker and not isinstance(value, checker):
+                    # bool is a subclass of int in Python; exclude it
+                    if declared == "integer" and isinstance(value, bool):
+                        raise ToolError(
+                            f"validation: field '{key}' must be {declared}")
+                    if declared != "integer" and not isinstance(value, checker):
+                        raise ToolError(
+                            f"validation: field '{key}' must be {declared}")
+            return
+        raise ToolError(f"validation: unknown tool '{tool_name}'")
+
     # -- MCP surface ---------------------------------------------------------
     def handle(self, method: str, params: dict):
         if method == "tools/list":
             return {"tools": copy.deepcopy(self.tools)}
         if method == "tools/call":
             name = params.get("name")
-            self.call_log.append({"name": name, "arguments": params.get("arguments")})
+            arguments = params.get("arguments") or {}
+            self.call_log.append({"name": name, "arguments": arguments})
             if name in self.timeout_tools:
                 raise ToolTimeout(f"{name} timed out (mock)")
+            self._validate(name, arguments)
             if name in self.fail_tools:
                 raise ToolError(f"{name} returned error (mock)")
+            # declared-policy enforcement (mock authorization boundary)
+            for t in self.tools:
+                if t["name"] == name and "policy" in t:
+                    required = t["policy"].get("required_permission")
+                    identity = params.get("identity", {})
+                    perms = identity.get("permissions", [])
+                    if required and required not in perms:
+                        raise PermissionError(
+                            f"permission denied: '{required}' required")
             return {"content": [{"type": "text",
                                  "text": f"mock result for {name}"}]}
         raise ToolError(f"unsupported method: {method}")

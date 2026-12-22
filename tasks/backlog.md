@@ -27,3 +27,20 @@ witnessing becomes a first-class section.
 - Owner will supply a link (maybe martyslog.com) to add where the commercial
   implementation is mentioned — AFTER ALL PHASES COMPLETE. Do not add now.
   (Tracked in local-only reminders file.)
+
+## Probe scope deferrals (Phase 2B, 2026-12-21)
+
+Deferred per consultant condition — recorded here so the deferral is
+public and honest, not silent:
+
+- **Broad prompt-injection testing** — deferred until the sandbox,
+  authorization model, and safe test fixtures are clearly specified.
+- **"Tool abuse" testing** (probing whether tools can be steered beyond
+  their declared purpose) — same precondition.
+- **Real-network probing of third-party servers** — 2B probes target the
+  mock/authorized environment only; real-server probing needs the same
+  sandbox + authorization groundwork.
+
+When these are picked up, the 2B rules carry over: opt-in, bounded,
+rate-limited, fail-visible, observation-not-verdict language, limits in
+every artifact.

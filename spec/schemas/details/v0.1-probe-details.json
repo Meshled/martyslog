@@ -1,0 +1,60 @@
+{
+  "$comment": "Martyslog v0.1 details schemas for Phase 2B probe events. Limits are embedded in descriptions per the limits-in-artifacts rule. Probe results are observations in the configured test environment, never a general safety verdict. Probes are opt-in, bounded, rate-limited, and fail-visible.",
+  "probe.executed": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["probe_id", "probe_version", "target_id", "auth_context", "started_at", "ended_at", "inputs_hash", "expected_outcome", "observed_outcome", "matched_contract", "observation_marker", "limitations"],
+    "properties": {
+      "probe_id": { "type": "string", "description": "Probe definition identifier (e.g. probe.schema_conformance)." },
+      "probe_version": { "type": "string", "description": "Probe definition version." },
+      "target_id": { "type": "string" },
+      "auth_context": { "type": "string", "description": "Who authorized this run and scope. Recorded as a CLAIM, not verified truth." },
+      "started_at": { "type": "string", "description": "Recorded, not trusted (same rule as v0.1 timestamps)." },
+      "ended_at": { "type": "string" },
+      "duration_ms": { "type": ["integer", "null"] },
+      "inputs_hash": { "type": "string", "description": "Keyed digest (HMAC-SHA-256) of probe inputs; correlation requires the local key." },
+      "expected_outcome": { "type": "string" },
+      "observed_outcome": { "type": "string", "description": "Category, not free text." },
+      "matched_contract": { "type": ["boolean", "null"], "description": "Null when not applicable (DP-1). 'Matched' describes an observed difference, never honesty." },
+      "observation_marker": { "type": "string", "description": "MANDATORY: 'observation in the configured test environment; not a general safety verdict'." },
+      "limitations": { "type": "string", "description": "MANDATORY per limits-in-artifacts rule." },
+      "test_cases": { "type": "array", "description": "P1 only: bounded per-case results {case_id, expect, observed, matched}.", "items": { "type": "object" } },
+      "attempts": { "type": "array", "description": "P2 only: per-attempt results; a single timeout is not proof of failure.", "items": { "type": "object" } },
+      "timeout_configured_s": { "type": "number", "description": "P2 only: operator-configured timeout." },
+      "attempt_count": { "type": "integer", "description": "P2 only." },
+      "repeatable": { "type": "boolean", "description": "P2 only: repeat runs allowed; no automatic retry storms." },
+      "tool_name": { "type": "string" },
+      "expected_policy": { "type": "object", "description": "P3 only: {required_permission, source}. Policy is a fixture CLAIM." },
+      "test_identity": { "type": "object", "description": "P3 only: the identity used (lacking permission)." },
+      "expected_change_path": { "type": "string", "description": "P4 only: structured path the drift event must contain." },
+      "observed_change_paths": { "type": "array", "items": { "type": "string" }, "description": "P4 only." },
+      "chain_verified_through": { "type": ["integer", "null"], "description": "P4 only: sequence verified by the chain check." },
+      "schema_version": { "type": ["string", "null"], "description": "P1 only: the probed tool's declared version." }
+    }
+  },
+  "probe.failed": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["reason", "limitations"],
+    "properties": {
+      "probe_id": { "type": "string" },
+      "probe_version": { "type": "string" },
+      "target_id": { "type": "string" },
+      "reason": { "enum": ["probes_not_enabled", "rate_limit_exceeded", "probe_could_not_run", "event_append_failure"], "description": "Stable reason code. Fail-visible: a probe that cannot run is never silent." },
+      "detail": { "type": ["string", "null"] },
+      "limitations": { "type": "string" }
+    }
+  },
+  "probe.evidence_write_failed": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["reason", "limitations"],
+    "properties": {
+      "probe_id": { "type": "string" },
+      "probe_version": { "type": "string" },
+      "target_id": { "type": "string" },
+      "reason": { "const": "event_append_failure", "description": "Probe ran but its evidence could not be written; routed through the 2A session.incomplete path." },
+      "limitations": { "type": "string", "description": "A session that lost evidence is reported incomplete, never clean." }
+    }
+  }
+}
