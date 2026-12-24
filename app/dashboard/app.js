@@ -108,6 +108,28 @@ function renderDrift(events) {
   }
 }
 
+function renderSources() {
+  return fetchJson("/sources").then((d) => {
+    const grid = document.getElementById("source-grid");
+    grid.textContent = "";
+    for (const s of d.sources || []) {
+      const card = el("div", "card source-card");
+      // Decorative icon echoing the owner mockup (robot / vehicle / laptop).
+      // It is purely visual; the data below is what the log actually holds.
+      const icon = /proxy/i.test(s.connector || "") ? "\u{1F4BB}"
+        : /vehicle|car|drive|taxi/i.test(s.id) ? "\u{1F695}"
+        : "\u{1F916}";
+      card.appendChild(el("div", "source-icon", icon));
+      card.appendChild(el("div", "source-name", s.id));
+      card.appendChild(pill(s.status, s.status === "recording" ? "ok" : "neutral"));
+      card.appendChild(el("div", "tl-sub", "Connector: " + (s.connector || "\u2014")));
+      card.appendChild(el("div", "tl-sub", "Last observed: " + (s.last_observed || "\u2014")));
+      card.appendChild(el("div", "tl-sub", "Scope: " + (s.scope || []).join(", ")));
+      grid.appendChild(card);
+    }
+  });
+}
+
 function renderScope() {
   const ul = document.getElementById("scope-list");
   ul.textContent = "";
@@ -147,7 +169,8 @@ async function renderLimits() {
 
 const TITLES = {
   overview: "Evidence overview", agents: "Registered agents",
-  sessions: "Sessions", drift: "Observable drift", probes: "Probe results",
+  sources: "Connected sources", sessions: "Sessions",
+  drift: "Observable drift", probes: "Probe results",
   reports: "Reports", limits: "Limits & scope",
 };
 
@@ -172,6 +195,7 @@ async function loadAll() {
   renderTimeline("probes-list", events.filter(e => e.event_type.startsWith("probe.")).reverse());
   renderDrift(events);
   renderScope();
+  renderSources();
   await renderVerify();
 }
 

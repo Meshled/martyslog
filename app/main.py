@@ -135,6 +135,29 @@ def create_app(log_path: str | Path | None = None,
                             if e["event_type"] == "session.interrupted"],
         }
 
+    @app.get("/sources")
+    def sources() -> dict:
+        # "Connected sources" = agents seen in the log. Status is
+        # records-based ("recording"), NOT a live-link claim: an offline
+        # witness cannot verify a live connection. See footer note.
+        events = _events()
+        by_id: dict = {}
+        for e in events:
+            subj = e.get("subject") or {}
+            if subj.get("type") != "agent":
+                continue
+            aid = subj.get("id") or "unknown"
+            rec = by_id.setdefault(aid, {"id": aid, "connector": e["actor"],
+                                         "last_observed": "", "types": set()})
+            if e["timestamp"] > rec["last_observed"]:
+                rec["last_observed"] = e["timestamp"]
+            rec["types"].add(e["event_type"])
+        out = [{"id": r["id"], "connector": r["connector"],
+                "last_observed": r["last_observed"],
+                "scope": sorted(r["types"]), "status": "recording"}
+               for r in by_id.values()]
+        return {"sources": out}
+
     @app.get("/limits")
     def limits() -> dict:
         return {"limits": LIMITS_TEXT, "not_observed": NOT_OBSERVED,
